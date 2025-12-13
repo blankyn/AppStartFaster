@@ -8,8 +8,9 @@ import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-public class TaskExceutorManager {
-    private static volatile TaskExceutorManager sTaskExceutorManager;
+public class TaskExecutorManager {
+
+    private static volatile TaskExecutorManager sTaskExecutorManager;
     //CPU 密集型任务的线程池
     private ThreadPoolExecutor mCPUThreadPoolExecutor;
     // IO 密集型任务的线程池
@@ -32,18 +33,18 @@ public class TaskExceutorManager {
             Executors.newCachedThreadPool().execute(r);
         }
     };
-    public static TaskExceutorManager getInstance() {
-        if (sTaskExceutorManager ==null){
-            synchronized (TaskExceutorManager.class){
-                if (sTaskExceutorManager ==null){
-                    sTaskExceutorManager =new TaskExceutorManager();
+    public static TaskExecutorManager getInstance() {
+        if (sTaskExecutorManager ==null){
+            synchronized (TaskExecutorManager.class){
+                if (sTaskExecutorManager ==null){
+                    sTaskExecutorManager =new TaskExecutorManager();
                 }
             }
         }
-        return sTaskExceutorManager;
+        return sTaskExecutorManager;
     }
     //初始化线程池
-    private TaskExceutorManager(){
+    private TaskExecutorManager(){
         mCPUThreadPoolExecutor = new ThreadPoolExecutor(
                 CORE_POOL_SIZE, MAXIMUM_POOL_SIZE, KEEP_ALIVE_SECONDS, TimeUnit.SECONDS,
                 mPoolWorkQueue, Executors.defaultThreadFactory(), mHandler);

@@ -29,17 +29,17 @@ public class AppStartTaskDispatcher {
     //每个Task的孩子 （key= Class < ? extends AppStartTask>）
     private HashMap<Class<? extends AppStartTask>, List<Class<? extends AppStartTask>>> mTaskChildHashMap;
     //通过Add添加进来的所有任务
-    private List<AppStartTask> mStartTaskList;
+    private final List<AppStartTask> mStartTaskList;
     //拓扑排序后的所有任务
-    private List<AppStartTask> mSortTaskList;
+    private  List<AppStartTask> mSortTaskList;
     //拓扑排序后的主线程的任务
-    private List<AppStartTask> mSortMainThreadTaskList;
+    private final List<AppStartTask> mSortMainThreadTaskList;
     //拓扑排序后的子线程的任务
-    private List<AppStartTask> mSortThreadPoolTaskList;
+    private final List<AppStartTask> mSortThreadPoolTaskList;
     //需要等待的任务总数，用于阻塞
     private CountDownLatch mCountDownLatch;
     //需要等待的任务总数，用于CountDownLatch
-    private AtomicInteger mNeedWaitCount;
+    private final AtomicInteger mNeedWaitCount;
     //所有的任务开始时间，结束时间
     private long mStartTime, mFinishTime;
     //所有阻塞任务的总超时时间

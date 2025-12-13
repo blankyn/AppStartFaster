@@ -5,7 +5,7 @@ import android.os.Process;
 
 
 import me.blankm.launcher.base.TaskInterface;
-import me.blankm.launcher.executor.TaskExceutorManager;
+import me.blankm.launcher.executor.TaskExecutorManager;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -45,7 +45,7 @@ public  abstract class AppStartTask implements TaskInterface {
 
     @Override
     public Executor runOnExecutor() {
-        return TaskExceutorManager.getInstance().getIOThreadPoolExecutor();
+        return TaskExecutorManager.getInstance().getIOThreadPoolExecutor();
     }
 
     @Override

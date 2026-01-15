@@ -8,6 +8,18 @@ import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Copyright (C), 1999-2025
+ * <p>
+ * @author qfmeng6@163.com
+ * @date 2025/12/27 13:36
+ * <p>
+ * @description:
+ * <p>
+ * @version:
+ * @revise:
+ *
+ */
 public class TaskExecutorManager {
 
     private static volatile TaskExecutorManager sTaskExecutorManager;

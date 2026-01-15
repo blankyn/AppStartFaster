@@ -3,13 +3,6 @@ package me.blankm.launcher.dispatcher;
 import android.content.Context;
 import android.os.Looper;
 
-
-import me.blankm.launcher.runnable.AppStartTaskRunnable;
-import me.blankm.launcher.task.AppStartTask;
-import me.blankm.launcher.util.AppStartTaskLogUtil;
-import me.blankm.launcher.util.AppStartTaskSortUtil;
-import me.blankm.launcher.util.ProcessUtil;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +10,24 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import me.blankm.launcher.runnable.AppStartTaskRunnable;
+import me.blankm.launcher.task.AppStartTask;
+import me.blankm.launcher.util.AppStartTaskLogUtil;
+import me.blankm.launcher.util.AppStartTaskSortUtil;
+import me.blankm.launcher.util.ProcessUtil;
+
+/**
+ * Copyright (C), 1999-2025
+ * <p>
+ * @author qfmeng6@163.com
+ * @date 2025/12/27 13:36
+ * <p>
+ * @description:
+ * <p>
+ * @version:
+ * @revise:
+ *
+ */
 public class AppStartTaskDispatcher {
     private static volatile AppStartTaskDispatcher sAppStartTaskDispatcher;
     //所有任务需要等待的时间
@@ -58,7 +69,7 @@ public class AppStartTaskDispatcher {
     }
 
     private boolean isShowLog;
-    public static AppStartTaskDispatcher getInstance() {
+    public static   AppStartTaskDispatcher getInstance() {
         if (sAppStartTaskDispatcher ==null){
             synchronized (AppStartTaskDispatcher.class){
                 if (sAppStartTaskDispatcher ==null){

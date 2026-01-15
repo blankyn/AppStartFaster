@@ -11,6 +11,18 @@ import java.util.concurrent.Executor;
 import androidx.annotation.IntRange;
 
 
+/**
+ * Copyright (C), 1999-2025
+ * <p>
+ * @author qfmeng6@163.com
+ * @date 2025/12/27 13:32
+ * <p>
+ * @description:
+ * <p>
+ * @version:
+ * @revise:
+ *
+ */
 public interface TaskInterface {
     //线程的优先级
     @IntRange(from = Process.THREAD_PRIORITY_FOREGROUND, to = Process.THREAD_PRIORITY_LOWEST)

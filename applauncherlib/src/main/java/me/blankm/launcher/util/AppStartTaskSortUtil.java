@@ -10,6 +10,18 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 
+/**
+ * Copyright (C), 1999-2025
+ * <p>
+ * @author qfmeng6@163.com
+ * @date 2025/12/27 13:37
+ * <p>
+ * @description:
+ * <p>
+ * @version:
+ * @revise:
+ *
+ */
 public class AppStartTaskSortUtil {
     /**
      * 拓扑排序

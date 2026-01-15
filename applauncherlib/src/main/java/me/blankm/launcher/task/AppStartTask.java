@@ -11,6 +11,18 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 
+/**
+ * Copyright (C), 1999-2025
+ * <p>
+ * @author qfmeng6@163.com
+ * @date 2025/12/27 13:36
+ * <p>
+ * @description:
+ * <p>
+ * @version:
+ * @revise:
+ *
+ */
 public  abstract class AppStartTask implements TaskInterface {
 
     protected Application application;
@@ -20,7 +32,7 @@ public  abstract class AppStartTask implements TaskInterface {
     }
 
     // 当前Task依赖的Task数量（等父亲们执行完了，孩子才能执行），默认没有依赖
-    private CountDownLatch mDepends = new CountDownLatch(getDependsTaskList() == null ? 0 : getDependsTaskList().size());
+    private final CountDownLatch mDepends = new CountDownLatch(getDependsTaskList() == null ? 0 : getDependsTaskList().size());
 
     //当前Task等待，让父亲Task先执行
     public void waitToNotify() {

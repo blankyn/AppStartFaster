@@ -6,6 +6,18 @@ import android.os.Process;
 
 import java.util.List;
 
+/**
+ * Copyright (C), 1999-2025
+ * <p>
+ * @author qfmeng6@163.com
+ * @date 2025/12/27 13:37
+ * <p>
+ * @description:
+ * <p>
+ * @version:
+ * @revise:
+ *
+ */
 public class ProcessUtil {
     //是否在主进程
     public static boolean isMainProcess(Context context){
@@ -19,7 +31,7 @@ public class ProcessUtil {
 
         int myPid = Process.myPid();
 
-        if(appProcesses == null || appProcesses.size() == 0){
+        if(appProcesses == null || appProcesses.isEmpty()){
             return null;
         }
 

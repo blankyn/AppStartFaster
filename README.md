@@ -11,7 +11,7 @@
 
 **示例**：Demo中模拟了5个启动任务，且他们的依赖关系为如下所示，每个任务都模拟耗时300ms
 <img src="image/demo1.jpeg">
-**运行结果**：拿Android Studio的模拟器试的，日志输出在Android Studio的Error中，如下所示（这个结果的场景是只有主线程的任务是阻塞的，其他任务不阻塞。如需要要保证某个任务阻塞，下文会介绍用法）
+**运行结果**：拿Android Studio的模拟器试的，开启 `setShowLog(true)` 后可在 Android Studio Logcat 中查看日志，如下所示（这个结果的场景是只有主线程的任务是阻塞的，其他任务不阻塞。如需要要保证某个任务阻塞，下文会介绍用法）
 <img src="image/demo2.jpg">
 
 # 使用   
@@ -43,12 +43,12 @@ Step 2. Add the dependency
 | 方法      |参数或返回值  | 作用  |
 | :-------- | :--------| :--: |
 | run| void  |  这里写你要执行的任务代码  |
-| getDependsTaskList| 返回 List<Class<? extends AppStartTask>> |  这个方法用于构造图，这里返回当前任务需要依赖的任务，只有依赖任务执行完，当前任务才执行，如果没有，返回null  |
 | isRunOnMainThread| 返回boolean  |  是否运行在主线程  |
 
 ### 根据实际需求选择重写的方法
 | 方法      |参数或返回值  | 作用  |
 | :-------- | :--------| :--: |
+| getDependsTaskList| 返回 List<Class<? extends AppStartTask>> |  这个方法用于构造图，这里返回当前任务需要依赖的任务，只有依赖任务执行完，当前任务才执行，如果没有，返回null  |
 | priority| 返回int  |  这个代表当前线程的优先级，优先级高不一定会优先执行，而是获得cpu时间片的几率会变高，默认返回Process.THREAD_PRIORITY_BACKGROUND |
 | runOnExecutor| 返回 Executor |  在isRunOnMainThread返回false的情况下起作用，决定当前任务在哪个线程池执行，需要使用Systrace确定wallTime和cpuTime，占cpuTime多建议的使用cpu线程池：TaskExceutorManager.getInstance().getCPUThreadPoolExecutor() ，默认返回TaskExceutorManager.getInstance().getIOThreadPoolExecutor()  |
 | needWait| 返回boolean  |  这个方法决定了你的这个任务是否是需要等待执行完的，需结合启动管理器AppStartTaskDispatcher.await方法使用  |
@@ -79,6 +79,15 @@ AppStartTaskDispatcher.getInstance()
                 .start()
                 .await();
 ```
+## 调度与失败处理
+
+- 调度器和任务实例均为一次性使用。重复调用 `start()`，或启动后添加任务、修改 Context/超时，会抛出 `IllegalStateException`。需要独立调度时使用 `AppStartTaskDispatcher.createInstance()`。
+- `getDependsTaskList()` 在任务构造完成后首次调度时读取一次并冻结，可以返回子类实例字段。每个依赖都必须注册，重复任务、重复依赖和依赖环会在执行前被拒绝。
+- `setAllTaskWaitTimeOut()` 以毫秒设置从 `start()` 开始计算的共享等待预算，默认 10000 毫秒；主线程和后台线程的依赖等待、后续 `await()` 共用该预算。超时会跳过尚未满足依赖的任务，不会中断已经执行的 `run()`。主线程任务自身的 `run()` 仍应保持简短，不能依赖此配置终止阻塞操作。
+- 获取执行器、提交任务或任务执行抛出异常（包括 Kotlin 实现抛出的 `IOException` 等受检异常）、依赖失败或等待中断/超时，都会记录失败并阻止后继任务执行。非致命提交异常不会中断后续独立任务的分发；`InterruptedException` 会保留当前线程的中断标记。严重的 `Error` 在记录结果并通知后继后继续抛出，终止当前分发流程。
+- 可通过任务的 `isFinished()`、`isSuccessful()`、`getFailure()` 查询结果，通过调度器的 `isWaitTimedOut()` 查询最近一次 `await()` 是否超时。`await()` 超时返回不代表所有任务完成；等待线程被中断时会保留中断标记。
+- 主线程任务不修改 UI 线程优先级，后台任务结束时恢复线程原有优先级。`setContext()` 使用 Application Context 查询进程，调度器不保存 Context 引用。
+
 # 反馈与建议
 - 邮箱：<heyannuo@qq.com>
 

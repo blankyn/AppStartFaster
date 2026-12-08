@@ -18,6 +18,13 @@ import me.blankm.launcher.dispatcher.AppStartTaskDispatcher;
  */
 public class AppStartTaskLogUtil {
     private static final String TAG="AppStartTask: ";
+    public static void showLog(String log, Throwable failure) {
+        if (failure == null) {
+            Log.d(TAG, log);
+        } else {
+            Log.e(TAG, log, failure);
+        }
+    }
     public static void showLog(String log){
         if (AppStartTaskDispatcher.getInstance().isShowLog()){
             Log.e(TAG,log);

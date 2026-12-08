@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 
-import me.blankm.launcher.executor.TaskExceutorManager;
+import me.blankm.launcher.executor.TaskExecutorManager;
 import me.blankm.launcher.task.AppStartTask;
 
 public class TestAppStartTaskThree extends AppStartTask {
@@ -30,7 +30,7 @@ public class TestAppStartTaskThree extends AppStartTask {
     }
     @Override
     public Executor runOnExecutor() {
-        return TaskExceutorManager.getInstance().getCPUThreadPoolExecutor();
+        return TaskExecutorManager.getInstance().getCPUThreadPoolExecutor();
     }
     @Override
     public List<Class<? extends AppStartTask>> getDependsTaskList() {

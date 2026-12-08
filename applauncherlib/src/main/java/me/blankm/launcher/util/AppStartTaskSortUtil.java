@@ -1,74 +1,66 @@
 package me.blankm.launcher.util;
 
-
-import me.blankm.launcher.task.AppStartTask;
-import me.blankm.launcher.util.model.TaskSortModel;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-/**
- * Copyright (C), 1999-2025
- * <p>
- * @author qfmeng6@163.com
- * @date 2025/12/27 13:37
- * <p>
- * @description:
- * <p>
- * @version:
- * @revise:
- *
- */
+import me.blankm.launcher.task.AppStartTask;
+
 public class AppStartTaskSortUtil {
-    /**
-     * 拓扑排序
-     * taskIntegerHashMap每个Task的入度（key= Class < ? extends AppStartTask>）
-     * taskHashMap每个Task            （key= Class < ? extends AppStartTask>）
-     * taskChildHashMap每个Task的孩子  （key= Class < ? extends AppStartTask>）
-     * deque 入度为0的Task
-     * */
-    public static List<AppStartTask> getSortResult(List<AppStartTask> startTaskList, HashMap<Class<? extends AppStartTask>, AppStartTask> taskHashMap, HashMap<Class<? extends AppStartTask>, List<Class<? extends AppStartTask>>> taskChildHashMap){
-        List<AppStartTask> sortTaskList = new ArrayList<>();
-        HashMap<Class<? extends AppStartTask>, TaskSortModel> taskIntegerHashMap=new HashMap<>();
-        Deque<Class<? extends AppStartTask>> deque = new ArrayDeque<>();
-        for (AppStartTask task:startTaskList){
-            if (!taskIntegerHashMap.containsKey(task.getClass())){
-                taskHashMap.put(task.getClass(),task);
-                taskIntegerHashMap.put(task.getClass(),new TaskSortModel(task.getDependsTaskList()==null?0:task.getDependsTaskList().size()));
-                taskChildHashMap.put(task.getClass(),new ArrayList<Class<? extends AppStartTask>>());
-                //入度为0的队列
-                if (taskIntegerHashMap.get(task.getClass()).getIn()==0){
-                    deque.offer(task.getClass());
-                }
-            }else{
-                throw new RuntimeException("任务重复了: "+task.getClass());
+    /** Validates and topologically sorts the frozen dependency graph. */
+    public static List<AppStartTask> getSortResult(List<AppStartTask> startTasks,
+            HashMap<Class<? extends AppStartTask>, AppStartTask> tasks,
+            HashMap<Class<? extends AppStartTask>, List<Class<? extends AppStartTask>>> children) {
+        List<AppStartTask> sorted = new ArrayList<>();
+        HashMap<Class<? extends AppStartTask>, Integer> inDegrees = new HashMap<>();
+        Deque<Class<? extends AppStartTask>> ready = new ArrayDeque<>();
+        tasks.clear();
+        children.clear();
+        for (AppStartTask task : startTasks) {
+            Class<? extends AppStartTask> type = task.getClass();
+            if (tasks.containsKey(type)) {
+                throw new IllegalArgumentException("Duplicate task: " + type.getName());
+            }
+            tasks.put(type, task);
+            children.put(type, new ArrayList<Class<? extends AppStartTask>>());
+            int count = task.getDependenciesSnapshot().size();
+            inDegrees.put(type, count);
+            if (count == 0) {
+                ready.offer(type);
             }
         }
-        //把孩子都加进去
-        for (AppStartTask task:startTaskList){
-             if (task.getDependsTaskList()!=null){
-                 for (Class<? extends AppStartTask> aclass:task.getDependsTaskList()){
-                     taskChildHashMap.get(aclass).add(task.getClass());
-                 }
-             }
-        }
-        //循环去除入度0的，再把孩子入度变成0的加进去
-        while (!deque.isEmpty()){
-            Class<? extends AppStartTask> aclass=deque.poll();
-            sortTaskList.add(taskHashMap.get(aclass));
-            for (Class<? extends AppStartTask> classChild:taskChildHashMap.get(aclass)){
-                        taskIntegerHashMap.get(classChild).setIn(taskIntegerHashMap.get(classChild).getIn()-1);
-                        if (taskIntegerHashMap.get(classChild).getIn()==0){
-                            deque.offer(classChild);
-                        }
+        for (AppStartTask task : startTasks) {
+            Set<Class<? extends AppStartTask>> unique = new HashSet<>();
+            for (Class<? extends AppStartTask> dependency : task.getDependenciesSnapshot()) {
+                if (!tasks.containsKey(dependency)) {
+                    throw new IllegalArgumentException("Missing dependency " + dependency
+                            + " for " + task.getClass().getName());
                 }
+                if (!unique.add(dependency)) {
+                    throw new IllegalArgumentException("Duplicate dependency " + dependency
+                            + " for " + task.getClass().getName());
+                }
+                children.get(dependency).add(task.getClass());
+            }
         }
-        if (sortTaskList.size()!=startTaskList.size()){
-            throw new RuntimeException("出现环了");
+        while (!ready.isEmpty()) {
+            Class<? extends AppStartTask> type = ready.poll();
+            sorted.add(tasks.get(type));
+            for (Class<? extends AppStartTask> child : children.get(type)) {
+                int remaining = inDegrees.get(child) - 1;
+                inDegrees.put(child, remaining);
+                if (remaining == 0) {
+                    ready.offer(child);
+                }
+            }
         }
-        return sortTaskList;
+        if (sorted.size() != startTasks.size()) {
+            throw new IllegalArgumentException("Task graph contains a dependency cycle");
+        }
+        return sorted;
     }
 }

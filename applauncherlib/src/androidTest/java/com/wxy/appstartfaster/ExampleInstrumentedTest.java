@@ -22,6 +22,6 @@ public class ExampleInstrumentedTest {
         // Context of the app under test.
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertEquals("com.wxy.appstartfaster.test", appContext.getPackageName());
+        assertEquals("me.blankm.launcher.test", appContext.getPackageName());
     }
 }

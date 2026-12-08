@@ -11,15 +11,18 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 
 /**
- * Instrumented test, which will execute on an Android device.
+ * 在设备或模拟器运行的包名冒烟用例，确认获取的是被测应用 Context。
  *
  * @see <a href="http://d.android.com/tools/testing">Testing documentation</a>
  */
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
+    /**
+     * 核对安装后的目标包名，避免将测试 APK 上下文误当成业务应用上下文。
+     */
     @Test
     public void useAppContext() {
-        // Context of the app under test.
+        // getTargetContext 指向被测目标；库模块的设备测试目标是生成的测试宿主 APK。
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         assertEquals("me.blankm.launcher.test", appContext.getPackageName());

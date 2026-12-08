@@ -1,3 +1,4 @@
+# 旧版分包的主 dex 保留规则入口，由 multiDexKeepProguard 引用；当前没有启用具体保留规则。
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.

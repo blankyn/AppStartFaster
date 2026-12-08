@@ -1,2 +1,3 @@
+// app 为可运行演示应用，applauncherlib 为可独立发布的 Android 启动调度库。
 include ':app', ':applauncherlib'
 rootProject.name='AppStartFaster'

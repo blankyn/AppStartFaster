@@ -1,8 +1,10 @@
+// Demo 应用模块：安装到设备以观察任务依赖、线程调度和旧版多 dex 加载流程。
 apply plugin: 'com.android.application'
 
 android {
     compileSdkVersion 29
     buildToolsVersion "29.0.2"
+    // applicationId 是实际安装包名；源码及清单中的 package 用于组织代码和生成资源引用。
     defaultConfig {
         applicationId "com.aice.appstartfaster"
         minSdkVersion 15
@@ -11,7 +13,7 @@ android {
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         defaultConfig {
-            //分包1,指定某个类在maindex，例如LeakCanary启动的时候会初始化一个ContentProvider
+            // 为旧版多 dex 演示启用分包；入口类需要通过下面的规则和清单保留在主 dex。
             multiDexEnabled true
             multiDexKeepProguard file('multiDexKeep.pro') // 打包到main dex的这些类的混淆规制，没特殊需求就给个空文件
             multiDexKeepFile file('maindexlist.txt') // keep specific classes
@@ -25,6 +27,7 @@ android {
     }
 }
 
+// Demo 直接依赖本地源码模块，修改调度库后会随应用重新打包。
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation 'androidx.appcompat:appcompat:1.1.0'
@@ -32,6 +35,7 @@ dependencies {
     testImplementation 'junit:junit:4.12'
     androidTestImplementation 'androidx.test.ext:junit:1.1.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.2.0'
+    // 保证安装验证使用工作区修复版本，而非远程历史 AAR。
     implementation project(':applauncherlib')
 
 }

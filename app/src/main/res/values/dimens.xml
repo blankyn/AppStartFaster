@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- 通用尺寸资源表：dp 用于布局距离，sp 用于文字大小；集中复用常用数值。 -->
 <resources>
 
     <!-- Your custom size defind by references, can be writted in anywhere, any module, any values/*.xml, for example: -->

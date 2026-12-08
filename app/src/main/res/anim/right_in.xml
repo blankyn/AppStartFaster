@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 页面从父容器右侧平移到原位，持续 300 毫秒，用于打开页面时的进入动画。 -->
 <translate
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:duration="300"

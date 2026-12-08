@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Demo 组件声明：Application 负责注册任务，SplashActivity 是桌面入口，辅助加载页使用独立进程。 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.blankm.launcher">
 
@@ -10,6 +11,7 @@
         android:supportsRtl="true"
         android:name="com.blankm.launcher.application.MyApplication"
         android:theme="@style/AppTheme">
+        <!-- dex 缓存加载独立进程，完成后终止自身；不进入系统最近任务列表。 -->
         <activity android:name="com.blankm.launcher.ui.loadmultidex.LoadMultiDexActivity"
             android:process=":multi_dex"
             android:launchMode="singleTask"
@@ -17,6 +19,7 @@
             android:excludeFromRecents="true"></activity>
         <activity android:name="com.blankm.launcher.ui.MainActivity">
         </activity>
+        <!-- 桌面启动入口，展示短暂过渡页后跳转 MainActivity。 -->
         <activity
             android:name="com.blankm.launcher.ui.splash.SplashActivity"
             android:theme="@style/MyStartAppTheme">

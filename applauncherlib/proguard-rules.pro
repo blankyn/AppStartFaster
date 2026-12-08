@@ -1,3 +1,4 @@
+# 库自身构建的混淆规则入口，区别于随 AAR 交付给宿主的 consumer-rules.pro。
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.

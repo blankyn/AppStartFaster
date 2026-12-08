@@ -1,13 +1,14 @@
+<!-- 基础主题与页面转场：主页面无 ActionBar，启动主题使用白底 Logo，全局动画引用 anim 资源。 -->
 <resources>
 
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- 主题仅配置本页面所需窗口行为，其余样式继承 AppCompat 父主题。 -->
         <item name="android:windowSoftInputMode">stateUnspecified</item>
         <item name="android:windowAnimationStyle">@style/AnimaActivity</item>
     </style>
 
     <style name="MyStartAppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- 主题仅配置本页面所需窗口行为，其余样式继承 AppCompat 父主题。 -->
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:windowFullscreen">true</item>
     </style>

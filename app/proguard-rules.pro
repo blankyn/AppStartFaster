@@ -1,3 +1,4 @@
+# Demo 自身的混淆规则占位文件。当前 release 未启用压缩；以下模板规则均被注释。
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.

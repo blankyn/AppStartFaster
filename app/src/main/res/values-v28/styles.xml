@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 及以上的启动主题覆盖，在全屏配置上允许内容延伸到刘海屏短边区域。 -->
 <resources>
 
     <style name="MyStartAppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- 主题仅配置本页面所需窗口行为，其余样式继承 AppCompat 父主题。 -->
         <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">false</item>

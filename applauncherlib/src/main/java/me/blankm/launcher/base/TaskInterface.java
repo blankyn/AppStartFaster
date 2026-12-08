@@ -12,29 +12,39 @@ import androidx.annotation.IntRange;
 
 
 /**
+ * 启动任务的调度策略契约，描述优先级、执行器、前置依赖和启动等待要求。
+ * <p>
  * Copyright (C), 1999-2025
  * <p>
+ *
  * @author qfmeng6@163.com
  * @date 2025/12/27 13:32
  * <p>
- * @description:
  * <p>
  * @version:
  * @revise:
- *
  */
 public interface TaskInterface {
-    //线程的优先级
+    /**
+     * 后台工作线程的系统优先级，数值越小优先级越高；不用于拓扑排序。
+     */
     @IntRange(from = Process.THREAD_PRIORITY_FOREGROUND, to = Process.THREAD_PRIORITY_LOWEST)
     int priority();
 
-    //执行任务所在的线程池
+    /**
+     * 后台任务的执行器；主线程任务不通过此执行器分发。
+     */
     Executor runOnExecutor();
-    //所依赖的父亲们,父亲们执行完了，孩子才能执行
-    List<Class<? extends AppStartTask>> getDependsTaskList();
-    //在非主线程执行的Task是否需要在被调用await的时候等待，默认不需要，返回true即在Application的onCreate中阻塞，直到该任务执行完
-    boolean needWait();
 
+    /**
+     * 直接前置任务的具体 Class；全部成功后才能执行本任务，null 代表无依赖。
+     */
+    List<Class<? extends AppStartTask>> getDependsTaskList();
+
+    /**
+     * 是否计入调度器 await 的后台等待集合；等待受共享预算限制，主线程任务不计入。
+     */
+    boolean needWait();
 
 
 }

@@ -1,2 +1,3 @@
+<!-- 启动调度库的最小清单，仅声明库包名；任务由宿主显式注册，不通过 Provider 自动初始化。 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="me.blankm.launcher" />

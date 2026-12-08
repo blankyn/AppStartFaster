@@ -1,3 +1,4 @@
+<!-- Demo 的可本地化显示字符串，app_name 用于系统应用标签。 -->
 <resources>
     <string name="app_name">AndroidStartFast</string>
 </resources>

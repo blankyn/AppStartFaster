@@ -1,3 +1,4 @@
+<!-- 库模块的默认应用名称资源；宿主可通过同名资源覆盖最终显示值。 -->
 <resources>
     <string name="app_name">AppStartFasterLibrary</string>
 </resources>

@@ -1,3 +1,4 @@
+// 沿用历史文件名，实际使用 Gradle Maven Publish 与 Signing 发布 AAR 和源码包。
 apply plugin: 'maven-publish'
 apply plugin: 'signing'
 
@@ -15,9 +16,8 @@ def artifact_id = 'applauncherlib'
 def debug_flag = true //true: 发布到本地maven仓库， false： 发布到maven私服
 
 /**
- * 获取maven版本，默认取工程属性字段maven_version,
- * 若空，则选择项目配置的 MAVEN_VERSION
- * @return
+ * 读取根项目非空 MAVEN_VERSION 属性；缺省时使用 1.0.0。
+ * @return 本次 MavenPublication 的版本字符串
  */
 def getMavenVersion() {
     if (rootProject.hasProperty("MAVEN_VERSION")
@@ -74,6 +74,7 @@ publishing {
         release(MavenPublication) {// 容器可配置的信息 MavenPublication
 
             // 依赖 bundleReleaseAar 任务，并上传其产出的aar
+            // 等 Android 插件创建完变体任务，再绑定 release AAR 产物。
             afterEvaluate { artifact(tasks.getByName("bundleReleaseAar")) }
             // 方式一：生成aar包
             // artifact "$buildDir/outputs/aar/${project.name}-release.aar" // 方式二：指定生成的aar路径
@@ -117,6 +118,8 @@ publishing {
                     url = 'https://github.com/blankyn/AppStartFaster/tree/master'
                 }
 
+                // 补充 implementation 中有明确版本的依赖到 POM，供 Maven 消费者解析。
+                // compileOnly 依赖不在此集合中；源码包作为单独 classifier 附件发布。
                 withXml {
                     def dependenciesNode = asNode().appendNode("dependencies")
                     configurations.implementation.allDependencies.forEach() {
@@ -132,6 +135,7 @@ publishing {
             }
         }
     }
+    // 为已声明 publication 配置签名产物；密钥参数由本地 Gradle 属性提供。
     signing {
         sign publishing.publications
     }

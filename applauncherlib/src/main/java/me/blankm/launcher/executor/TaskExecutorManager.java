@@ -1,86 +1,76 @@
 package me.blankm.launcher.executor;
 
-import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.RejectedExecutionHandler;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 进程级共享执行器，提供 CPU 定容池和 IO 缓存池；调度器不负责关闭这些共享池。
- * <p>
- * Copyright (C), 1999-2025
- * <p>
- *
- * @author qfmeng6@163.com
- * @date 2025/12/27 13:36
- * <p>
- * <p>
- * @version:
- * @revise:
+ * 进程级共享启动线程池。CPU 与 IO 池均限制线程数和排队数量，空闲线程可以回收。
+ * <p>拒绝时直接抛出 RejectedExecutionException，由调度器记录失败并通知后继；
+ * 不使用 CallerRunsPolicy，避免在提交任务的 UI 线程执行后台初始化或等待依赖。
+ * 调度器不关闭共享池，业务也不应在任务执行期间关闭它们。
  */
 public class TaskExecutorManager {
-
-    private static volatile TaskExecutorManager sTaskExecutorManager;
-    //CPU 密集型任务的线程池
-    private ThreadPoolExecutor mCPUThreadPoolExecutor;
-    // IO 密集型任务的线程池
-    private ExecutorService mIOThreadPoolExecutor;
-    //CPU 核数
     private static final int CPU_COUNT = Runtime.getRuntime().availableProcessors();
-    // CPU 并发限制在 2 到 5 之间；CPU 数量较少时仍保留至少 2 个工作线程。
-    private static final int CORE_POOL_SIZE = Math.max(2, Math.min(CPU_COUNT - 1, 5));
-    //线程池线程数的最大值
-    private static final int MAXIMUM_POOL_SIZE = CORE_POOL_SIZE;
-    //线程空置回收时间
+    private static final int CPU_THREADS = Math.max(2, Math.min(CPU_COUNT - 1, 5));
+    private static final int IO_THREADS = Math.max(4, Math.min(CPU_COUNT * 2 + 1, 16));
+    private static final int QUEUE_CAPACITY = 128;
     private static final int KEEP_ALIVE_SECONDS = 5;
-    // 默认无界队列：CPU 池达到并发上限后排队，而不是继续增加线程。
-    private final BlockingQueue<Runnable> mPoolWorkQueue = new LinkedBlockingQueue<>();
-    // 拒绝时创建新的缓存池执行任务。无界队列在普通负载下通常不会因容量触发拒绝，
-    // 但线程池关闭等状态仍会触发；当前回退策略没有区分这些原因。
-    private final RejectedExecutionHandler mHandler = new RejectedExecutionHandler() {
-        @Override
-        public void rejectedExecution(Runnable r, ThreadPoolExecutor executor) {
-            Executors.newCachedThreadPool().execute(r);
-        }
-    };
+    private static volatile TaskExecutorManager instance;
 
-    /**
-     * 双重检查创建共享线程池管理器，volatile 保证其内部线程池完成初始化后再发布。
-     */
+    private final ThreadPoolExecutor cpuExecutor;
+    private final ThreadPoolExecutor ioExecutor;
+
     public static TaskExecutorManager getInstance() {
-        if (sTaskExecutorManager == null) {
+        if (instance == null) {
             synchronized (TaskExecutorManager.class) {
-                if (sTaskExecutorManager == null) {
-                    sTaskExecutorManager = new TaskExecutorManager();
+                if (instance == null) {
+                    instance = new TaskExecutorManager();
                 }
             }
         }
-        return sTaskExecutorManager;
+        return instance;
     }
 
-    // 创建共享池；CPU 池允许核心线程空闲回收，IO 池按需创建并复用线程。
     private TaskExecutorManager() {
-        mCPUThreadPoolExecutor = new ThreadPoolExecutor(
-                CORE_POOL_SIZE, MAXIMUM_POOL_SIZE, KEEP_ALIVE_SECONDS, TimeUnit.SECONDS,
-                mPoolWorkQueue, Executors.defaultThreadFactory(), mHandler);
-        mCPUThreadPoolExecutor.allowCoreThreadTimeOut(true);
-        mIOThreadPoolExecutor = Executors.newCachedThreadPool(Executors.defaultThreadFactory());
+        this(CPU_THREADS, IO_THREADS, QUEUE_CAPACITY);
     }
 
-    /**
-     * 获取定容 CPU 池。适合持续计算的初始化，限制并发以减少与 UI 线程争抢时间片。
-     */
+    /** 包内可配置构造用于隔离测试，不允许测试关闭进程共享实例。 */
+    TaskExecutorManager(int cpuThreads, int ioThreads, int queueCapacity) {
+        cpuExecutor = createPool(cpuThreads, queueCapacity, "app-start-cpu-");
+        ioExecutor = createPool(ioThreads, queueCapacity, "app-start-io-");
+    }
+
+    private static ThreadPoolExecutor createPool(int threads, int capacity, final String prefix) {
+        final ThreadFactory defaults = Executors.defaultThreadFactory();
+        final AtomicInteger sequence = new AtomicInteger();
+        ThreadFactory namedFactory = new ThreadFactory() {
+            @Override
+            public Thread newThread(Runnable runnable) {
+                Thread thread = defaults.newThread(runnable);
+                thread.setName(prefix + sequence.incrementAndGet());
+                return thread;
+            }
+        };
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(threads, threads,
+                KEEP_ALIVE_SECONDS, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(capacity),
+                namedFactory, new ThreadPoolExecutor.AbortPolicy());
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+
+    /** 获取 CPU 定容池；所有任务仍应按依赖拓扑顺序提交。 */
     public ThreadPoolExecutor getCPUThreadPoolExecutor() {
-        return mCPUThreadPoolExecutor;
+        return cpuExecutor;
     }
 
-    /**
-     * 获取 IO 缓存池。适合较多阻塞等待的初始化；无固定并发上限，任务数量应由业务控制。
-     */
+    /** 获取 IO 定容池；队列已满或线程池关闭时明确拒绝，不创建额外工作线程。 */
     public ExecutorService getIOThreadPoolExecutor() {
-        return mIOThreadPoolExecutor;
+        return ioExecutor;
     }
 }

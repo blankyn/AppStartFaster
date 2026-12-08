@@ -1,4 +1,4 @@
-com/aice/appstartfaster/ui/loadmultidex/LoadMultiDexActivity.class
+com/blankm/launcher/ui/loadmultidex/LoadMultiDexActivity.class
 
 
 

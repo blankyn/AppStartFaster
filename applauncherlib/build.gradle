@@ -27,6 +27,12 @@ android {
 
     }
 
+    // 纯 Java 线程池回归复用于 JVM 和真实设备，覆盖两种运行环境的并发行为。
+    sourceSets {
+        test.java.srcDir 'src/sharedTest/java'
+        androidTest.java.srcDir 'src/sharedTest/java'
+    }
+
     buildTypes {
         release {
             minifyEnabled false

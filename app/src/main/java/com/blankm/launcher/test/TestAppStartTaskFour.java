@@ -11,7 +11,7 @@ import java.util.List;
 import me.blankm.launcher.task.AppStartTask;
 
 /**
- * 启动任务 Four 的演示实现。依赖 Two 和 Three，与 Five 构成可并行分支，使用默认 IO 缓存池。
+ * 启动任务 Four 的演示实现。依赖 Two 和 Three，与 Five 构成可并行分支，使用默认 IO 定容池。
  * run 中的 300 毫秒睡眠只模拟耗时，不代表实际 CPU 负载；所有后台示例默认不计入 await。
  */
 public class TestAppStartTaskFour extends AppStartTask {

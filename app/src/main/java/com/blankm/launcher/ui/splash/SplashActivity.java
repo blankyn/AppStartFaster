@@ -3,33 +3,65 @@ package com.blankm.launcher.ui.splash;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 
 import com.blankm.launcher.R;
 import com.blankm.launcher.ui.MainActivity;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-/**
- * 启动过渡页面：展示居中 Logo，延迟 500 毫秒后进入主页面。
- * 延迟回调绑定主线程 Handler；当前演示没有在销毁时取消该回调。
- */
+/** 启动过渡页：仅在前台安排跳转，暂停或销毁时取消，避免旧页面延迟启动主页面。 */
 public class SplashActivity extends AppCompatActivity {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean resumed;
+    private boolean navigated;
+    private final Runnable navigate = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed || navigated || isFinishing()) {
+                return;
+            }
+            navigated = true;
+            openMainActivity();
+        }
+    };
 
-    /**
-     * 加载启动页布局，并在主线程安排一次跳转。
-     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
-        // 延迟仅用于演示启动页停留效果，不代表后台初始化任务已全部完成。
-        new Handler().postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                startActivity(new Intent(SplashActivity.this, MainActivity.class));
-                // 移除启动页，避免返回键再次进入启动过渡流程。
-                finish();
-            }
-        },500);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        handler.removeCallbacks(navigate);
+        if (!navigated) {
+            handler.postDelayed(navigate, getNavigationDelayMillis());
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        handler.removeCallbacks(navigate);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        resumed = false;
+        handler.removeCallbacks(navigate);
+        super.onDestroy();
+    }
+
+    /** 默认保留 500 毫秒过渡时间，测试页面可覆盖为可控延迟。 */
+    protected long getNavigationDelayMillis() { return 500; }
+
+    /** 与延迟调度分离，便于在设备测试中观察一次性跳转而不创建额外业务页面。 */
+    protected void openMainActivity() {
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
     }
 }

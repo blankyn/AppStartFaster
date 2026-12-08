@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 测试宿主在应用主进程运行，不执行真实辅助进程安装；release 中不包含这些组件。 -->
+    <application>
+        <activity android:name="com.blankm.launcher.ui.loadmultidex.TestLoadMultiDexActivity"
+            android:exported="false" />
+        <activity android:name="com.blankm.launcher.ui.splash.TestSplashActivity"
+            android:exported="false" />
+    </application>
+</manifest>

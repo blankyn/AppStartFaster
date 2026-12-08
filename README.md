@@ -6,7 +6,7 @@
 
 **冷启动速度优化分析详解**：[冷启动优化原理分析](Android冷启动优化.md)    
 
-- **启动器** ：本质所有任务就是一个有向无环图，通过Systrace确定wallTime和cpuTime，然后选择合适的线程池，这里的线程池有两种（cpu定容线程池，io缓存线程池），cpuTime长的就证明他消耗cpu时间片，多线程并发的本质就是抢夺时间片，所以cpuTime长的要选择定容线程池，防止他并发时候影响cpu效率，反之选择缓存线程池，再构造任务之间的图关系，因为有些任务有先后顺序(正确使用启动速度优化30%很容易)
+- **启动器**：将初始化任务组织成有向无环图，按依赖关系执行。CPU 密集任务使用 CPU 定容池，阻塞等待较多的任务使用 IO 定容池；两者均有并发上限和有界队列。应结合真实任务的墙钟时间、CPU 时间及首帧表现评估启动收益。
 - **Multdex** ：5.0以下开新进程Activity去加载dex，其实就是为了第一时间显示第一个Activity，属于伪优化，其实在加载dex过程中，Multdex先将dex压缩成了zip，然后又解压zip，而他是可以直接去加载dex的，这里多了一个压缩又解压的过程，所以其实真正的优化应该是避免先解压再压缩。
 
 **示例**：Demo中模拟了5个启动任务，且他们的依赖关系为如下所示，每个任务都模拟耗时300ms
@@ -50,7 +50,7 @@ Step 2. Add the dependency
 | :-------- | :--------| :--: |
 | getDependsTaskList| 返回 List<Class<? extends AppStartTask>> |  这个方法用于构造图，这里返回当前任务需要依赖的任务，只有依赖任务执行完，当前任务才执行，如果没有，返回null  |
 | priority| 返回int  |  这个代表当前线程的优先级，优先级高不一定会优先执行，而是获得cpu时间片的几率会变高，默认返回Process.THREAD_PRIORITY_BACKGROUND |
-| runOnExecutor| 返回 Executor |  在isRunOnMainThread返回false的情况下起作用，决定当前任务在哪个线程池执行，需要使用Systrace确定wallTime和cpuTime，占cpuTime多建议的使用cpu线程池：TaskExceutorManager.getInstance().getCPUThreadPoolExecutor() ，默认返回TaskExceutorManager.getInstance().getIOThreadPoolExecutor()  |
+| runOnExecutor| 返回 Executor |  在isRunOnMainThread返回false的情况下起作用，决定当前任务在哪个线程池执行，需要使用Systrace确定wallTime和cpuTime，占cpuTime多建议的使用cpu线程池：TaskExecutorManager.getInstance().getCPUThreadPoolExecutor() ，默认返回TaskExecutorManager.getInstance().getIOThreadPoolExecutor()  |
 | needWait| 返回boolean  |  这个方法决定了你的这个任务是否是需要等待执行完的，需结合启动管理器AppStartTaskDispatcher.await方法使用  |
 
 ## 配置任务调度器参数，即AppStartTaskDispatcher的配置方法
@@ -87,6 +87,15 @@ AppStartTaskDispatcher.getInstance()
 - 获取执行器、提交任务或任务执行抛出异常（包括 Kotlin 实现抛出的 `IOException` 等受检异常）、依赖失败或等待中断/超时，都会记录失败并阻止后继任务执行。非致命提交异常不会中断后续独立任务的分发；`InterruptedException` 会保留当前线程的中断标记。严重的 `Error` 在记录结果并通知后继后继续抛出，终止当前分发流程。
 - 可通过任务的 `isFinished()`、`isSuccessful()`、`getFailure()` 查询结果，通过调度器的 `isWaitTimedOut()` 查询最近一次 `await()` 是否超时。`await()` 超时返回不代表所有任务完成；等待线程被中断时会保留中断标记。
 - 主线程任务不修改 UI 线程优先级，后台任务结束时恢复线程原有优先级。`setContext()` 使用 Application Context 查询进程，调度器不保存 Context 引用。
+
+## 线程池与 Demo 生命周期
+
+- 默认 CPU 池并发数为 `max(2, min(CPU核数 - 1, 5))`，IO 池为 `max(4, min(CPU核数 * 2 + 1, 16))`。每个池最多排队 128 个任务，线程空闲 5 秒可回收。
+- 队列已满或池已关闭时抛出 `RejectedExecutionException`，调度器记录该任务失败并通知后继，不创建回退线程池，也不在提交者线程执行后台任务。共享线程池不应被业务任务关闭。
+- 后台任务仍按拓扑顺序提交，并在线程中等待前置；配置任务数、依赖和超时时应考虑有限并发与排队时间。
+- MultiDex 加载使用辅助进程内共享的安装控制器，只持有 Application Context。页面重建、暂停或恢复复用已有任务和结果；新的加载页面或 singleTask 的新 Intent 可发起下一轮请求，失败后可重试。停止时解绑回调并关闭对话框，安装继续完成。
+- 辅助安装成功或失败都会在工作线程尝试删除等待标记，再由主线程发布结果；工作已结束而结果尚未消费时，新请求也能正常启动，旧回调不会覆盖新状态或清理新标记。页面完成后退出，由系统管理辅助进程。删除了原有 3 秒模拟等待。
+- 启动页仅在前台安排 500 毫秒跳转；暂停和销毁时移除回调，恢复后重新计时，且同一实例最多跳转一次。
 
 # 反馈与建议
 - 邮箱：<heyannuo@qq.com>

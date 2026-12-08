@@ -11,7 +11,7 @@
         android:supportsRtl="true"
         android:name="com.blankm.launcher.application.MyApplication"
         android:theme="@style/AppTheme">
-        <!-- dex 缓存加载独立进程，完成后终止自身；不进入系统最近任务列表。 -->
+        <!-- dex 缓存加载独立进程，页面完成后退出；辅助进程由系统管理，不进入最近任务列表。 -->
         <activity android:name="com.blankm.launcher.ui.loadmultidex.LoadMultiDexActivity"
             android:process=":multi_dex"
             android:launchMode="singleTask"

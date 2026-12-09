@@ -12,7 +12,7 @@ import me.blankm.launcher.task.AppStartTask;
 
 /**
  * 以任务 Class 为节点构建依赖图，并通过 Kahn 算法产生拓扑顺序。
- * 排序仅决定提交和主线程遍历顺序；运行时仍由每个任务的依赖锁保证完成先后。
+ * 排序用于初始化依赖图及主线程遍历顺序；后台由前置完成事件驱动提交，主线程保留依赖等待。
  */
 public class AppStartTaskSortUtil {
     /**

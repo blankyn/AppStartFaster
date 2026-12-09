@@ -219,44 +219,54 @@ public class StartupDispatcherTest {
      * 中断正在等待依赖的工作线程，确认任务不执行且取消信号得到保留。
      */
     @Test
-    public void interruptedDependencyWaitDoesNotExecuteAndPreservesInterrupt() throws Exception {
-        CountDownLatch gate = gate();
-        RootTask root = root(false, blocking(new CountDownLatch(1), gate));
-        final AtomicBoolean interrupted = new AtomicBoolean();
-        final AtomicReference<Thread> worker = new AtomicReference<>();
+    public void interruptedMainDependencyWaitDoesNotExecuteAndPreservesInterrupt() throws Exception {
+        final CountDownLatch gate = gate();
+        final CountDownLatch rootEntered = new CountDownLatch(1);
+        RootTask root = root(false, blocking(rootEntered, gate));
         AtomicBoolean childRan = new AtomicBoolean();
-        ChildTask child = child(false, flag(childRan));
-        child.taskExecutor = new Executor() {
-            @Override public void execute(final Runnable command) {
-                Thread thread = new Thread(new Runnable() {
-                    @Override public void run() {
-                        command.run();
-                        interrupted.set(Thread.currentThread().isInterrupted());
+        ChildTask child = child(true, flag(childRan));
+        final AppStartTaskDispatcher dispatcher = dispatcher(5000).addAppStartTask(root).addAppStartTask(child);
+        final AtomicBoolean preserved = new AtomicBoolean();
+        final Object interruptLock = new Object();
+        final AtomicBoolean active = new AtomicBoolean();
+        Thread interrupter = new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (!rootEntered.await(2, TimeUnit.SECONDS)) { return; }
+                    Thread main = android.os.Looper.getMainLooper().getThread();
+                    long deadline = SystemClock.elapsedRealtime() + 2000;
+                    while (main.getState() != Thread.State.TIMED_WAITING && SystemClock.elapsedRealtime() < deadline) {
+                        SystemClock.sleep(5);
                     }
-                }, "dependency-interrupt-test");
-                worker.set(thread);
-                thread.start();
+                    synchronized (interruptLock) {
+                        // start 已返回时不再中断 UI 线程，避免测试取消信号泄漏到后续用例。
+                        if (active.get() && main.getState() == Thread.State.TIMED_WAITING) { main.interrupt(); }
+                    }
+                } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             }
-        };
-        AppStartTaskDispatcher dispatcher = dispatcher(3000).addAppStartTask(root).addAppStartTask(child);
-        start(dispatcher);
-        Thread thread = worker.get();
+        }, "main-dependency-interrupt-test");
+        interrupter.start();
         try {
-            long deadline = SystemClock.elapsedRealtime() + 1000;
-            while (thread.getState() != Thread.State.TIMED_WAITING && SystemClock.elapsedRealtime() < deadline) {
-                SystemClock.sleep(5);
-            }
-            assertEquals(Thread.State.TIMED_WAITING, thread.getState());
-            thread.interrupt();
-            thread.join(1000);
-            assertFalse(thread.isAlive());
-            assertTrue(interrupted.get());
+            onMain(new Runnable() {
+                @Override public void run() {
+                    synchronized (interruptLock) { active.set(true); }
+                    try { dispatcher.start(); }
+                    finally {
+                        synchronized (interruptLock) {
+                            active.set(false);
+                            preserved.set(Thread.currentThread().isInterrupted());
+                            Thread.interrupted();
+                        }
+                    }
+                }
+            });
+            assertTrue(preserved.get());
             assertTrue(child.getFailure() instanceof InterruptedException);
             assertFalse(childRan.get());
         } finally {
             gate.countDown();
-            thread.interrupt();
-            thread.join(1000);
+            interrupter.interrupt();
+            interrupter.join(1000);
         }
         dispatcher.await();
         assertFalse(dispatcher.isWaitTimedOut());
@@ -472,7 +482,7 @@ public class StartupDispatcherTest {
         if (!main) {
             // The instrumentation thread is off the UI thread and JUnit captures leaked exceptions.
             queued.runNext();
-            queued.runNext();
+            assertTrue("Failed child must never be submitted", queued.commands.isEmpty());
         }
         dispatcher.await();
         assertTrue(root.isFinished());
@@ -506,7 +516,7 @@ public class StartupDispatcherTest {
         } catch (AssertionError expected) {
             assertSame(failure, expected);
         }
-        queued.runNext();
+        assertTrue("Failed child must never be submitted", queued.commands.isEmpty());
         dispatcher.await();
         assertSame(failure, root.getFailure());
         assertFalse(root.isSuccessful());

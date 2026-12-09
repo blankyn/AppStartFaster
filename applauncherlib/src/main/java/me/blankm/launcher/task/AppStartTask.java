@@ -168,7 +168,8 @@ public abstract class AppStartTask implements TaskInterface {
     public abstract void run();
 
     /**
-     * 默认使用 IO 定容线程池；CPU 密集任务可覆盖为定容线程池。
+     * 默认使用 IO 定容线程池；CPU 密集任务可覆盖为 CPU 池。
+     * 就绪后才查询执行器，可能由前置任务的完成线程调用；实现应线程安全且避免 UI 操作。
      */
     @Override
     public Executor runOnExecutor() {

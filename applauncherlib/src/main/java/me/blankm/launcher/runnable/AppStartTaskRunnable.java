@@ -39,6 +39,8 @@ public class AppStartTaskRunnable implements Runnable {
             if (!task.awaitDependencies(dispatcher.getRemainingWaitMillis())) {
                 throw new TimeoutException("Dependency wait timed out: " + task.getClass().getName());
             }
+            // 就绪调度的后台任务在这里不会阻塞；主线程任务仍使用依赖锁维持同步 start 语义。
+            if (!dispatcher.onExecutionStart(task)) { return; }
             if (background) {
                 Process.setThreadPriority(task.priority());
             }
